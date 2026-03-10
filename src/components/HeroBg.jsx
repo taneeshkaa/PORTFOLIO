@@ -1,0 +1,530 @@
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+
+const VERT = `
+  attribute vec2 a_pos;
+  void main() { gl_Position = vec4(a_pos, 0, 1); }
+`;
+
+const FRAG = `
+  precision highp float;
+  uniform vec2  u_res;
+  uniform float u_time;
+  uniform vec2  u_mouse;
+  uniform float u_dark;
+
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec2 mod289(vec2 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
+  vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+  float snoise(vec2 v) {
+    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                       -0.577350269189626, 0.024390243902439);
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0))
+                   + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy),
+                             dot(x12.zw,x12.zw)), 0.0);
+    m = m*m; m = m*m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+    vec3 g;
+    g.x  = a0.x  * x0.x  + h.x  * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+  }
+
+  void main() {
+    vec2 uv    = gl_FragCoord.xy / u_res;
+    vec2 mouse = u_mouse / u_res;
+    float t    = u_time * 0.15;
+
+    vec2 toMouse = mouse - uv;
+    float md = length(toMouse);
+    vec2 mWarp = toMouse * (0.15 / (md * md + 0.25));
+    vec2 p = uv + mWarp;
+
+    float n1 = snoise(vec2(p.x * 1.6 + t * 0.5,  p.y * 2.0 - t * 0.3));
+    float n2 = snoise(vec2(p.x * 2.2 - t * 0.3 + n1 * 0.5, p.y * 1.4 + t * 0.25));
+    float n3 = snoise(vec2(p.x * 1.0 + n2 * 0.6, p.y * 2.8 + t * 0.18 + n1 * 0.4));
+    float n4 = snoise(vec2(p.x * 3.0 + n3 * 0.3 - t * 0.2, p.y * 1.2 + n2 * 0.4));
+
+    float fluid = n1 * 0.45 + n2 * 0.30 + n3 * 0.15 + n4 * 0.10;
+    fluid = fluid * 0.5 + 0.5;
+
+    float base      = smoothstep(0.3, 0.75, fluid) * 0.3;
+    float highlight = pow(max(fluid - 0.60, 0.0) * 2.5, 2.2) * 1.1;
+    float shimmer   = pow(max(fluid - 0.72, 0.0) * 4.0, 3.0) * 1.5;
+    float b = base + highlight + shimmer;
+
+    float vig = 1.0 - smoothstep(0.25, 0.9, length((uv - 0.5) * vec2(1.2, 1.0)));
+    b *= vig;
+
+    vec3 darkColor  = vec3(b);
+    vec3 lightColor = vec3(1.0 - b * 1.4);
+    gl_FragColor = vec4(mix(lightColor, darkColor, u_dark), 1.0);
+  }
+`;
+
+// ─── WebGL canvas ─────────────────────────────────────────────────────────────
+function HeroBg({ targetDarkRef, currentDarkRef }) {
+    const canvasRef = useRef(null);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        const gl = canvas.getContext("webgl");
+        if (!gl) return;
+
+        const resize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        };
+        resize();
+
+        const createShader = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            return s;
+        };
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, createShader(gl.VERTEX_SHADER, VERT));
+        gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, FRAG));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+        const posLoc = gl.getAttribLocation(prog, "a_pos");
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const uRes = gl.getUniformLocation(prog, "u_res");
+        const uTime = gl.getUniformLocation(prog, "u_time");
+        const uMouse = gl.getUniformLocation(prog, "u_mouse");
+        const uDark = gl.getUniformLocation(prog, "u_dark");
+
+        const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        const sm = { x: mouse.x, y: mouse.y };
+
+        const onMouseMove = (e) => {
+            mouse.x = e.clientX;
+            mouse.y = window.innerHeight - e.clientY;
+        };
+
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("resize", resize);
+
+        const start = performance.now();
+        let rafId;
+
+        const render = () => {
+            sm.x += (mouse.x - sm.x) * 0.04;
+            sm.y += (mouse.y - sm.y) * 0.04;
+            currentDarkRef.current += (targetDarkRef.current - currentDarkRef.current) * 0.05;
+
+            const t = (performance.now() - start) / 1000;
+            gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.uniform1f(uTime, t);
+            gl.uniform2f(uMouse, sm.x, sm.y);
+            gl.uniform1f(uDark, currentDarkRef.current);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            rafId = requestAnimationFrame(render);
+        };
+
+        render();
+
+        return () => {
+            cancelAnimationFrame(rafId);
+            window.removeEventListener("mousemove", onMouseMove);
+            window.removeEventListener("resize", resize);
+        };
+    }, []);
+
+    return (
+        <canvas
+            ref={canvasRef}
+            style={{
+                position: "fixed", top: 0, left: 0,
+                width: "100vw", height: "100vh",
+                display: "block", zIndex: 0,
+            }}
+        />
+    );
+}
+
+// ─── Typewriter component ─────────────────────────────────────────────────────
+function Typewriter({ text, color, fontFamily, fontSize, delay = 0, isHeading = false }) {
+    const [displayed, setDisplayed] = useState("");
+    const [started, setStarted] = useState(false);
+    const [done, setDone] = useState(false);
+
+    useEffect(() => {
+        // wait for delay before starting
+        const delayTimer = setTimeout(() => setStarted(true), delay);
+        return () => clearTimeout(delayTimer);
+    }, [delay]);
+
+    useEffect(() => {
+        if (!started) return;
+        setDisplayed("");
+        setDone(false);
+        let i = 0;
+        const interval = setInterval(() => {
+            i++;
+            setDisplayed(text.slice(0, i));
+            if (i >= text.length) {
+                clearInterval(interval);
+                setDone(true);
+            }
+        }, 28); // speed per character in ms
+        return () => clearInterval(interval);
+    }, [started, text]);
+
+    const content = (
+        <>
+            {displayed}
+            <span style={{
+                display: "inline-block",
+                width: isHeading ? "4px" : "2px",
+                height: "1em",
+                background: color,
+                marginLeft: "2px",
+                verticalAlign: "middle",
+                animation: done ? "cursorFade 0.5s ease 1s forwards" : "cursorBlink 0.7s step-end infinite",
+            }} />
+        </>
+    );
+
+    if (isHeading) {
+        return (
+            <h1 style={{
+                fontFamily,
+                fontSize,
+                fontWeight: 600,
+                color,
+                lineHeight: 1.05,
+                letterSpacing: "-0.02em",
+                marginBottom: "24px",
+                whiteSpace: "nowrap",
+                minHeight: "1.05em",
+                transition: "color 0.6s ease",
+            }}>
+                {content}
+            </h1>
+        );
+    }
+
+    return (
+        <p style={{
+            fontFamily,
+            fontSize,
+            color,
+            whiteSpace: "nowrap",
+            lineHeight: 1.7,
+            marginBottom: 20,
+            marginTop: -30,
+            transition: "color 0.6s ease",
+            minHeight: "1.7em",
+        }}>
+            {content}
+        </p>
+    );
+}
+
+// ─── Hero Page ────────────────────────────────────────────────────────────────
+export default function HeroPage() {
+    const [isDark, setIsDark] = useState(true);
+    const [hoverPrimary, setHoverPrimary] = useState(false);
+    const [hoverSecondary, setHoverSecondary] = useState(false);
+    const targetDarkRef = useRef(1.0);
+    const currentDarkRef = useRef(1.0);
+
+    const toggleTheme = () => {
+        setIsDark((prev) => {
+            const next = !prev;
+            targetDarkRef.current = next ? 1.0 : 0.0;
+            return next;
+        });
+    };
+
+    // ── Theme tokens ─────────────────────────────────────────────────────────
+    const bg = isDark ? "#000000" : "#ffffff";
+    const textPrimary = isDark ? "#ffffff" : "#000000";
+    const textSecond = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)";
+    const textScroll = isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)";
+    const badgeBg = isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)";
+    const badgeBorder = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.1)";
+    const badgeColor = isDark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.6)";
+    const dotBg = isDark ? "#fff" : "#000";
+    const scrollBorder = isDark ? "1.5px solid rgba(255,255,255,0.2)" : "1.5px solid rgba(0,0,0,0.2)";
+    const scrollDotBg = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.3)";
+    const btnPrimaryBg = isDark ? "#ffffff" : "#000000";
+    const btnPrimaryText = isDark ? "#000000" : "#ffffff";
+    const btnSecBorder = isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)";
+    const btnSecText = isDark ? "#ffffff" : "#000000";
+    const toggleBg = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+    const toggleBorder = isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid rgba(0,0,0,0.12)";
+    const toggleColor = isDark ? "rgba(255,255,255,0.8)" : "rgba(0,0,0,0.7)";
+    const torchGrad = isDark
+        ? "radial-gradient(ellipse 50% 100% at 50% 0%, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.03) 40%, transparent 100%)"
+        : "radial-gradient(ellipse 50% 100% at 50% 0%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.03) 40%, transparent 100%)";
+
+    const tr = "background-color 0.6s ease, color 0.6s ease, border-color 0.6s ease";
+    const serifFont = '"Cormorant Garamond", Georgia, serif';
+    const sansFont = '"DM Sans", "Segoe UI", sans-serif';
+
+    return (
+        <div style={{
+            position: "relative", width: "100vw", height: "100vh",
+            backgroundColor: bg, overflow: "hidden",
+            transition: "background-color 0.6s ease",
+            fontFamily: sansFont,
+        }}>
+            {/* WebGL Background */}
+            <HeroBg targetDarkRef={targetDarkRef} currentDarkRef={currentDarkRef} />
+
+            {/* Torch glow */}
+            <div style={{
+                position: "fixed", top: 0, left: "50%",
+                transform: "translateX(-50%)",
+                width: "600px", height: "300px",
+                background: torchGrad,
+                pointerEvents: "none", zIndex: 2,
+                transition: "background 0.6s ease",
+            }} />
+
+            {/* Brand logo */}
+            <div style={{
+                position: "fixed", top: "28px", left: "36px", zIndex: 10,
+                fontFamily: serifFont,
+                fontSize: "22px", fontWeight: "400",
+                letterSpacing: "0.18em", textTransform: "uppercase",
+                color: isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)",
+                transition: "color 0.6s ease",
+                cursor: "default", userSelect: "none",
+            }}>
+                Obscura
+            </div>
+
+            {/* Toggle button */}
+            <button
+                onClick={toggleTheme}
+                className="theme-toggle-btn"
+                style={{
+                    position: "fixed", top: "24px", right: "32px", zIndex: 10,
+                    height: "44px", padding: "0 12px",
+                    borderRadius: "12px", border: toggleBorder,
+                    background: toggleBg, color: toggleColor,
+                    fontSize: "12px", lineHeight: "1",
+                    cursor: "pointer", backdropFilter: "blur(12px)",
+                    whiteSpace: "nowrap", display: "flex",
+                    alignItems: "center", justifyContent: "center", gap: "0",
+                    transition: "border-color 0.6s ease, background 0.6s ease, color 0.6s ease",
+                    fontFamily: sansFont,
+                }}
+            >
+                <span style={{
+                    flexShrink: 0, display: "flex",
+                    alignItems: "center", justifyContent: "center",
+                    lineHeight: "1", fontSize: "16px", width: "20px",
+                }}>
+                    {isDark ? "☀" : "☾"}
+                </span>
+                <span className="theme-toggle-label" style={{
+                    fontSize: "12px", letterSpacing: "0.1em",
+                    textTransform: "uppercase", opacity: 0,
+                    maxWidth: "0", overflow: "hidden", marginLeft: "0",
+                    pointerEvents: "none", display: "flex",
+                    alignItems: "center", lineHeight: "1",
+                    transition: "max-width 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease 0.1s, margin-left 0.35s cubic-bezier(0.4,0,0.2,1)",
+                }}>
+                    {isDark ? "Light Mode" : "Dark Mode"}
+                </span>
+            </button>
+
+            {/* Hero Content */}
+            <div style={{
+                position: "relative", zIndex: 1,
+                display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "flex-start",
+                height: "100vh", textAlign: "center",
+                padding: "0 24px",
+                paddingTop: "24vh",
+            }}>
+
+                {/* Badge — no animation */}
+                <div style={{
+                    display: "inline-flex", alignItems: "center", gap: "8px",
+                    padding: "8px 18px", borderRadius: "999px",
+                    border: `1px solid ${badgeBorder}`,
+                    background: badgeBg, backdropFilter: "blur(10px)",
+                    color: badgeColor, fontSize: "13px",
+                    letterSpacing: "0.04em", marginBottom: "36px",
+                    fontFamily: sansFont, transition: tr,
+                }}>
+                    <span style={{
+                        width: 6, height: 6, borderRadius: "50%",
+                        background: dotBg, display: "inline-block",
+                        transition: "background 0.6s ease",
+                    }} />
+                    Full-Stack Developer &amp; UI Craftsman
+                </div>
+
+                {/* Name — magnetic hover with tech font */}
+                <h1 className="anim-name" style={{
+                    fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                    fontSize: "clamp(52px, 8vw, 100px)",
+                    fontWeight: 700,
+                    backgroundImage: isDark 
+                        ? "linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.4) 100%)" 
+                        : "linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.4) 100%)",
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                    lineHeight: 1.05,
+                    letterSpacing: "-0.04em",
+                    textTransform: "uppercase",
+                    marginBottom: "24px",
+                    whiteSpace: "nowrap",
+                    transition: tr,
+                    display: "flex",
+                    justifyContent: "center",
+                }}>
+                    {"Tanishka Agarwal".split("").map((char, index) => (
+                        <motion.span 
+                            key={index} 
+                            style={{ display: "inline-block" }}
+                            whileHover={{ 
+                                scale: 1.15, 
+                                y: -10, 
+                                rotate: (Math.random() - 0.5) * 10,
+                                color: isDark ? "#fff" : "#000",
+                                WebkitTextFillColor: "initial"
+                            }}
+                            transition={{ type: "spring", stiffness: 300, damping: 10 }}
+                        >
+                            {char === " " ? "\u00A0" : char}
+                        </motion.span>
+                    ))}
+                </h1>
+
+                {/* Subtitle — typewriter */}
+                <Typewriter
+                    text="Crafting digital experiences where every pixel has a purpose."
+                    color={textSecond}
+                    fontFamily={sansFont}
+                    fontSize="clamp(14px, 1.8vw, 18px)"
+                    delay={200}
+                    isHeading={false}
+                />
+
+                {/* Buttons — no animation */}
+                <div style={{
+                    display: "flex", gap: "12px",
+                    flexWrap: "wrap", justifyContent: "center",
+                    marginTop: "16px",
+                }}>
+                    <a
+                        href="#projects"
+                        onMouseEnter={() => setHoverPrimary(true)}
+                        onMouseLeave={() => setHoverPrimary(false)}
+                        style={{
+                            position: "relative", overflow: "hidden",
+                            padding: "14px 32px", borderRadius: "999px",
+                            background: btnPrimaryBg, color: btnPrimaryText,
+                            fontWeight: 600, fontSize: "14px", fontFamily: sansFont,
+                            textDecoration: "none", letterSpacing: "0.02em",
+                            display: "inline-flex", alignItems: "center", justifyContent: "center",
+                            transform: hoverPrimary ? "translateY(-3px)" : "translateY(0)",
+                            transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                        }}
+                    >
+                        <span style={{
+                            position: "absolute", inset: 0, borderRadius: "inherit",
+                            background: "rgba(150,150,150,0.25)",
+                            transform: hoverPrimary ? "scale(3)" : "scale(0)",
+                            transformOrigin: "center center",
+                            opacity: hoverPrimary ? 1 : 0,
+                            transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
+                            pointerEvents: "none",
+                        }} />
+                        Enter Archive
+                    </a>
+
+                    <a
+                        href="/resume.pdf"
+                        onMouseEnter={() => setHoverSecondary(true)}
+                        onMouseLeave={() => setHoverSecondary(false)}
+                        style={{
+                            position: "relative", overflow: "hidden",
+                            padding: "14px 32px", borderRadius: "999px",
+                            border: `1px solid ${hoverSecondary ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : btnSecBorder}`,
+                            color: btnSecText, fontWeight: 500, fontSize: "14px",
+                            fontFamily: sansFont, textDecoration: "none",
+                            letterSpacing: "0.02em", background: "transparent",
+                            display: "inline-flex", alignItems: "center", justifyContent: "center",
+                            transform: hoverSecondary ? "translateY(-3px)" : "translateY(0)",
+                            transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                        }}
+                    >
+                        <span style={{
+                            position: "absolute", inset: 0, borderRadius: "inherit",
+                            background: "rgba(150,150,150,0.25)",
+                            transform: hoverSecondary ? "scale(3)" : "scale(0)",
+                            transformOrigin: "center center",
+                            opacity: hoverSecondary ? 1 : 0,
+                            transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
+                            pointerEvents: "none",
+                        }} />
+                        Download Resume ↓
+                    </a>
+                </div>
+            </div>
+
+            <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+                @keyframes scrollDot {
+                    0%, 100% { transform: translateY(0); opacity: 1; }
+                    50%       { transform: translateY(8px); opacity: 0.3; }
+                }
+                @keyframes fadeUp {
+                    from { opacity: 0; transform: translateY(32px); }
+                    to   { opacity: 1; transform: translateY(0); }
+                }
+                @keyframes cursorBlink {
+                    0%, 100% { opacity: 1; }
+                    50%       { opacity: 0; }
+                }
+                @keyframes cursorFade {
+                    to { opacity: 0; }
+                }
+
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+
+                .theme-toggle-btn:hover .theme-toggle-label {
+                    max-width: 120px !important;
+                    opacity: 1 !important;
+                    margin-left: 8px !important;
+                }
+
+                /* Name — slow dramatic fadeUp */
+                .anim-name {
+                    animation: fadeUp 2s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+                }
+            `}</style>
+        </div>
+    );
+}
