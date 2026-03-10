@@ -319,12 +319,74 @@ export default function HeroPage() {
                 Obscura
             </div>
 
+            {/* Top Right Navigation (Archive & Contact) */}
+            <div style={{
+                position: "fixed", top: "24px", right: "32px", zIndex: 10,
+                display: "flex", gap: "10px", alignItems: "center"
+            }}>
+                <a
+                    href="#projects"
+                    onMouseEnter={() => setHoverPrimary(true)}
+                    onMouseLeave={() => setHoverPrimary(false)}
+                    style={{
+                        position: "relative", overflow: "hidden",
+                        height: "36px", padding: "0 18px", borderRadius: "999px",
+                        background: btnPrimaryBg, color: btnPrimaryText,
+                        fontWeight: 600, fontSize: "11px", fontFamily: sansFont,
+                        textDecoration: "none", letterSpacing: "0.04em", textTransform: "uppercase",
+                        display: "inline-flex", alignItems: "center", justifyContent: "center",
+                        transform: hoverPrimary ? "translateY(-2px)" : "translateY(0)",
+                        transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                    }}
+                >
+                    <span style={{
+                        position: "absolute", inset: 0, borderRadius: "inherit",
+                        background: "rgba(150,150,150,0.25)",
+                        transform: hoverPrimary ? "scale(3)" : "scale(0)",
+                        transformOrigin: "center center",
+                        opacity: hoverPrimary ? 1 : 0,
+                        transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
+                        pointerEvents: "none",
+                    }} />
+                    Enter Archive
+                </a>
+
+                <a
+                    href="mailto:hello@example.com"
+                    onMouseEnter={() => setHoverSecondary(true)}
+                    onMouseLeave={() => setHoverSecondary(false)}
+                    style={{
+                        position: "relative", overflow: "hidden",
+                        height: "36px", // matches the toggle button height
+                        padding: "0 18px", borderRadius: "999px",
+                        border: `1px solid ${hoverSecondary ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : btnSecBorder}`,
+                        color: btnSecText, fontWeight: 500, fontSize: "11px",
+                        fontFamily: sansFont, textDecoration: "none",
+                        letterSpacing: "0.02em", background: "transparent",
+                        display: "inline-flex", alignItems: "center", justifyContent: "center",
+                        transform: hoverSecondary ? "translateY(-2px)" : "translateY(0)",
+                        transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                    }}
+                >
+                    <span style={{
+                        position: "absolute", inset: 0, borderRadius: "inherit",
+                        background: "rgba(150,150,150,0.25)",
+                        transform: hoverSecondary ? "scale(3)" : "scale(0)",
+                        transformOrigin: "center center",
+                        opacity: hoverSecondary ? 1 : 0,
+                        transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
+                        pointerEvents: "none",
+                    }} />
+                    Let's Talk ↗
+                </a>
+            </div>
+
             {/* Toggle button */}
             <button
                 onClick={toggleTheme}
                 className="theme-toggle-btn"
                 style={{
-                    position: "fixed", top: "24px", right: "32px", zIndex: 10,
+                    position: "fixed", bottom: "32px", right: "32px", zIndex: 10,
                     height: "44px", padding: "0 12px",
                     borderRadius: "12px", border: toggleBorder,
                     background: toggleBg, color: toggleColor,
@@ -365,131 +427,57 @@ export default function HeroPage() {
                 paddingTop: "24vh",
             }}>
 
-                {/* Badge — no animation */}
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: "8px",
-                    padding: "8px 18px", borderRadius: "999px",
-                    border: `1px solid ${badgeBorder}`,
-                    background: badgeBg, backdropFilter: "blur(10px)",
-                    color: badgeColor, fontSize: "13px",
-                    letterSpacing: "0.04em", marginBottom: "36px",
-                    fontFamily: sansFont, transition: tr,
-                }}>
-                    <span style={{
-                        width: 6, height: 6, borderRadius: "50%",
-                        background: dotBg, display: "inline-block",
-                        transition: "background 0.6s ease",
-                    }} />
-                    Full-Stack Developer &amp; UI Craftsman
-                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+                    {/* Header text */}
+                    <p style={{
+                        fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                        fontSize: "clamp(12px, 1.2vw, 14px)",
+                        fontWeight: 500,
+                        letterSpacing: "0.15em",
+                        color: isDark ? "#a1a1aa" : "#71717a",
+                        textTransform: "uppercase",
+                        marginBottom: "12px",
+                        marginLeft: "4px"
+                    }}>
+                        Hey, I'm
+                    </p>
 
-                {/* Name — magnetic hover with tech font */}
-                <h1 className="anim-name" style={{
-                    fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
-                    fontSize: "clamp(52px, 8vw, 100px)",
-                    fontWeight: 700,
-                    backgroundImage: isDark 
-                        ? "linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.4) 100%)" 
-                        : "linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.4) 100%)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    lineHeight: 1.05,
-                    letterSpacing: "-0.04em",
-                    textTransform: "uppercase",
-                    marginBottom: "24px",
-                    whiteSpace: "nowrap",
-                    transition: tr,
-                    display: "flex",
-                    justifyContent: "center",
-                }}>
-                    {"Tanishka Agarwal".split("").map((char, index) => (
-                        <motion.span 
-                            key={index} 
-                            style={{ display: "inline-block" }}
-                            whileHover={{ 
-                                scale: 1.15, 
-                                y: -10, 
-                                rotate: (Math.random() - 0.5) * 10,
-                                color: isDark ? "#fff" : "#000",
-                                WebkitTextFillColor: "initial"
-                            }}
-                            transition={{ type: "spring", stiffness: 300, damping: 10 }}
-                        >
-                            {char === " " ? "\u00A0" : char}
-                        </motion.span>
-                    ))}
-                </h1>
-
-                {/* Subtitle — typewriter */}
-                <Typewriter
-                    text="Crafting digital experiences where every pixel has a purpose."
-                    color={textSecond}
-                    fontFamily={sansFont}
-                    fontSize="clamp(14px, 1.8vw, 18px)"
-                    delay={200}
-                    isHeading={false}
-                />
-
-                {/* Buttons — no animation */}
-                <div style={{
-                    display: "flex", gap: "12px",
-                    flexWrap: "wrap", justifyContent: "center",
-                    marginTop: "16px",
-                }}>
-                    <a
-                        href="#projects"
-                        onMouseEnter={() => setHoverPrimary(true)}
-                        onMouseLeave={() => setHoverPrimary(false)}
-                        style={{
-                            position: "relative", overflow: "hidden",
-                            padding: "14px 32px", borderRadius: "999px",
-                            background: btnPrimaryBg, color: btnPrimaryText,
-                            fontWeight: 600, fontSize: "14px", fontFamily: sansFont,
-                            textDecoration: "none", letterSpacing: "0.02em",
-                            display: "inline-flex", alignItems: "center", justifyContent: "center",
-                            transform: hoverPrimary ? "translateY(-3px)" : "translateY(0)",
-                            transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
-                        }}
-                    >
-                        <span style={{
-                            position: "absolute", inset: 0, borderRadius: "inherit",
-                            background: "rgba(150,150,150,0.25)",
-                            transform: hoverPrimary ? "scale(3)" : "scale(0)",
-                            transformOrigin: "center center",
-                            opacity: hoverPrimary ? 1 : 0,
-                            transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
-                            pointerEvents: "none",
-                        }} />
-                        Enter Archive
-                    </a>
-
-                    <a
-                        href="/resume.pdf"
-                        onMouseEnter={() => setHoverSecondary(true)}
-                        onMouseLeave={() => setHoverSecondary(false)}
-                        style={{
-                            position: "relative", overflow: "hidden",
-                            padding: "14px 32px", borderRadius: "999px",
-                            border: `1px solid ${hoverSecondary ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : btnSecBorder}`,
-                            color: btnSecText, fontWeight: 500, fontSize: "14px",
-                            fontFamily: sansFont, textDecoration: "none",
-                            letterSpacing: "0.02em", background: "transparent",
-                            display: "inline-flex", alignItems: "center", justifyContent: "center",
-                            transform: hoverSecondary ? "translateY(-3px)" : "translateY(0)",
-                            transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
-                        }}
-                    >
-                        <span style={{
-                            position: "absolute", inset: 0, borderRadius: "inherit",
-                            background: "rgba(150,150,150,0.25)",
-                            transform: hoverSecondary ? "scale(3)" : "scale(0)",
-                            transformOrigin: "center center",
-                            opacity: hoverSecondary ? 1 : 0,
-                            transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
-                            pointerEvents: "none",
-                        }} />
-                        Download Resume ↓
-                    </a>
+                    {/* Name — magnetic hover with tech font */}
+                    <h1 className="anim-name" style={{
+                        fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                        fontSize: "clamp(64px, 10vw, 130px)",
+                        fontWeight: 700,
+                        backgroundImage: isDark 
+                            ? "linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.4) 100%)" 
+                            : "linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.4) 100%)",
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        lineHeight: 1.05,
+                        letterSpacing: "-0.04em",
+                        textTransform: "uppercase",
+                        marginBottom: "24px",
+                        whiteSpace: "nowrap",
+                        transition: tr,
+                        display: "flex",
+                        justifyContent: "center",
+                    }}>
+                        {"Tanishka Agarwal".split("").map((char, index) => (
+                            <motion.span 
+                                key={index} 
+                                style={{ display: "inline-block" }}
+                                whileHover={{ 
+                                    scale: 1.15, 
+                                    y: -10, 
+                                    rotate: (Math.random() - 0.5) * 10,
+                                    color: isDark ? "#fff" : "#000",
+                                    WebkitTextFillColor: "initial"
+                                }}
+                                transition={{ type: "spring", stiffness: 300, damping: 10 }}
+                            >
+                                {char === " " ? "\u00A0" : char}
+                            </motion.span>
+                        ))}
+                    </h1>
                 </div>
             </div>
 
