@@ -288,8 +288,8 @@ export default function HeroPage() {
 
     return (
         <div style={{
-            position: "relative", width: "100vw", height: "100vh",
-            backgroundColor: bg, overflow: "hidden",
+            position: "relative", width: "100vw", minHeight: "100vh",
+            backgroundColor: bg, overflowX: "hidden",
             transition: "background-color 0.6s ease",
             fontFamily: sansFont,
         }}>
@@ -310,13 +310,13 @@ export default function HeroPage() {
             <div style={{
                 position: "fixed", top: "28px", left: "36px", zIndex: 10,
                 fontFamily: serifFont,
-                fontSize: "22px", fontWeight: "400",
+                fontSize: "15px", fontWeight: "400",
                 letterSpacing: "0.18em", textTransform: "uppercase",
                 color: isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)",
                 transition: "color 0.6s ease",
                 cursor: "default", userSelect: "none",
             }}>
-                Obscura
+                Tanishka Agarwal
             </div>
 
             {/* Top Right Navigation (Archive & Contact) */}
@@ -436,7 +436,7 @@ export default function HeroPage() {
                         letterSpacing: "0.15em",
                         color: isDark ? "#a1a1aa" : "#71717a",
                         textTransform: "uppercase",
-                        marginBottom: "12px",
+                        marginBottom: "-14px",
                         marginLeft: "4px"
                     }}>
                         Hey, I'm
@@ -447,8 +447,8 @@ export default function HeroPage() {
                         fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
                         fontSize: "clamp(64px, 10vw, 130px)",
                         fontWeight: 700,
-                        backgroundImage: isDark 
-                            ? "linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.4) 100%)" 
+                        backgroundImage: isDark
+                            ? "linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.4) 100%)"
                             : "linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.4) 100%)",
                         WebkitBackgroundClip: "text",
                         WebkitTextFillColor: "transparent",
@@ -462,12 +462,12 @@ export default function HeroPage() {
                         justifyContent: "center",
                     }}>
                         {"Tanishka Agarwal".split("").map((char, index) => (
-                            <motion.span 
-                                key={index} 
+                            <motion.span
+                                key={index}
                                 style={{ display: "inline-block" }}
-                                whileHover={{ 
-                                    scale: 1.15, 
-                                    y: -10, 
+                                whileHover={{
+                                    scale: 1.15,
+                                    y: -10,
                                     rotate: (Math.random() - 0.5) * 10,
                                     color: isDark ? "#fff" : "#000",
                                     WebkitTextFillColor: "initial"
@@ -480,6 +480,128 @@ export default function HeroPage() {
                     </h1>
                 </div>
             </div>
+
+            {/* Qure Product Spotlight Section */}
+            <section style={{
+                position: "relative", zIndex: 1,
+                width: "100%", maxWidth: "1200px", margin: "0 auto",
+                padding: "80px 24px 160px",
+                display: "flex", flexDirection: "column",
+                gap: "64px",
+            }}>
+                {/* Section Divider */}
+                <div style={{
+                    position: "relative",
+                    width: "100%", height: "1px",
+                    backgroundColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)",
+                    display: "flex", alignItems: "center",
+                    transition: tr,
+                }}>
+                    <span style={{
+                        position: "absolute", left: "0", top: "-10px",
+                        backgroundColor: bg, paddingRight: "16px",
+                        fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                        fontSize: "12px", fontWeight: "noormal", letterSpacing: "0.1em",
+                        color: textSecond,
+                        transition: tr,
+                    }}>
+                        01
+                    </span>
+                </div>
+
+                {/* Two-Column Layout */}
+                <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+                    gap: "64px",
+                    alignItems: "center",
+                }}>
+                    {/* Left: Video / Image Preview */}
+                    <motion.div
+                        initial={{ y: 0 }}
+                        animate={{ y: [-10, 10, -10] }}
+                        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                        style={{
+                            width: "100%", aspectRatio: "16/10",
+                            borderRadius: "16px", overflow: "hidden",
+                            border: `1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`,
+                            boxShadow: isDark ? "0 24px 64px rgba(0,0,0,0.4)" : "0 24px 64px rgba(0,0,0,0.05)",
+                            backgroundColor: isDark ? "#111" : "#f5f5f5",
+                            position: "relative",
+                        }}
+                    >
+                        {/* Placeholder abstract tech image */}
+                        <img
+                            src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop"
+                            alt="Qure Interface Preview"
+                            style={{
+                                width: "100%", height: "100%", objectFit: "cover",
+                                opacity: isDark ? 0.8 : 0.9,
+                                filter: isDark ? "brightness(0.8) contrast(1.2) grayscale(0.2)" : "brightness(1.05) contrast(1.1) grayscale(0.1)",
+                                mixBlendMode: isDark ? "lighten" : "normal",
+                                transition: "filter 0.6s ease, opacity 0.6s ease",
+                            }}
+                        />
+                        {/* Subtle overlay gradient */}
+                        <div style={{
+                            position: "absolute", inset: 0,
+                            background: isDark
+                                ? "linear-gradient(to top right, rgba(0,0,0,0.8), transparent)"
+                                : "linear-gradient(to top right, rgba(255,255,255,0.4), transparent)",
+                        }} />
+                    </motion.div>
+
+                    {/* Right: Copy & Content */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "24px", alignItems: "flex-start", textAlign: "left" }}>
+                        <h2 style={{
+                            margin: 0,
+                            fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                            fontSize: "clamp(24px, 3vw, 36px)",
+                            fontWeight: 600,
+                            lineHeight: 1.2,
+                            letterSpacing: "-0.02em",
+                            color: textPrimary,
+                            transition: tr,
+                        }}>
+                            01 // Qure: Smart Appointment & Queue Management
+                        </h2>
+
+                        <p style={{
+                            margin: 0,
+                            fontFamily: sansFont,
+                            fontSize: "16px",
+                            lineHeight: 1.6,
+                            color: textSecond,
+                            maxWidth: "480px",
+                            transition: tr,
+                        }}>
+                            An end-to-end solution designed to eliminate physical waiting times through real-time logic.
+                        </p>
+
+                        {/* Tech Specs Mini-grid */}
+                        <div style={{
+                            display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px"
+                        }}>
+                            {["Node.js", "Express", "React", "Neon DB"].map((tech) => (
+                                <span key={tech} style={{
+                                    padding: "6px 12px",
+                                    borderRadius: "999px",
+                                    backgroundColor: badgeBg,
+                                    border: `1px solid ${badgeBorder}`,
+                                    color: badgeColor,
+                                    fontSize: "12px",
+                                    fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
+                                    fontWeight: 500,
+                                    letterSpacing: "0.05em",
+                                    transition: tr,
+                                }}>
+                                    {tech}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
