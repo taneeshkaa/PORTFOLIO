@@ -84,8 +84,8 @@ function HeroBg({ targetDarkRef, currentDarkRef }) {
         if (!gl) return;
 
         const resize = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
             gl.viewport(0, 0, canvas.width, canvas.height);
         };
         resize();
@@ -157,8 +157,8 @@ function HeroBg({ targetDarkRef, currentDarkRef }) {
         <canvas
             ref={canvasRef}
             style={{
-                position: "fixed", top: 0, left: 0,
-                width: "100vw", height: "100vh",
+                position: "absolute", inset: 0,
+                width: "100%", height: "100%",
                 display: "block", zIndex: 0,
             }}
         />
@@ -249,8 +249,22 @@ export default function HeroPage() {
     const [isDark, setIsDark] = useState(true);
     const [hoverPrimary, setHoverPrimary] = useState(false);
     const [hoverSecondary, setHoverSecondary] = useState(false);
+    const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
     const targetDarkRef = useRef(1.0);
     const currentDarkRef = useRef(1.0);
+
+    useEffect(() => {
+        const handleMouse = (e) => {
+            const xw = window.innerWidth;
+            const yh = window.innerHeight;
+            setMouseOffset({
+                x: ((e.clientX - xw / 2) / xw) * -30,
+                y: ((e.clientY - yh / 2) / yh) * -30
+            });
+        };
+        window.addEventListener("mousemove", handleMouse);
+        return () => window.removeEventListener("mousemove", handleMouse);
+    }, []);
 
     const toggleTheme = () => {
         setIsDark((prev) => {
@@ -293,8 +307,15 @@ export default function HeroPage() {
             transition: "background-color 0.6s ease",
             fontFamily: sansFont,
         }}>
-            {/* WebGL Background */}
-            <HeroBg targetDarkRef={targetDarkRef} currentDarkRef={currentDarkRef} />
+            {/* WebGL Background with Parallax wrapper */}
+            <div style={{
+                position: "fixed", inset: "-50px",
+                transform: `translate(${mouseOffset.x}px, ${mouseOffset.y}px) scale(1.05)`,
+                transition: "transform 0.1s ease-out",
+                zIndex: 0,
+            }}>
+                <HeroBg targetDarkRef={targetDarkRef} currentDarkRef={currentDarkRef} />
+            </div>
 
             {/* Torch glow */}
             <div style={{
@@ -319,67 +340,7 @@ export default function HeroPage() {
                 Tanishka Agarwal
             </div>
 
-            {/* Top Right Navigation (Archive & Contact) */}
-            <div style={{
-                position: "fixed", top: "24px", right: "32px", zIndex: 10,
-                display: "flex", gap: "10px", alignItems: "center"
-            }}>
-                <a
-                    href="#projects"
-                    onMouseEnter={() => setHoverPrimary(true)}
-                    onMouseLeave={() => setHoverPrimary(false)}
-                    style={{
-                        position: "relative", overflow: "hidden",
-                        height: "36px", padding: "0 18px", borderRadius: "999px",
-                        background: btnPrimaryBg, color: btnPrimaryText,
-                        fontWeight: 600, fontSize: "11px", fontFamily: sansFont,
-                        textDecoration: "none", letterSpacing: "0.04em", textTransform: "uppercase",
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        transform: hoverPrimary ? "translateY(-2px)" : "translateY(0)",
-                        transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
-                    }}
-                >
-                    <span style={{
-                        position: "absolute", inset: 0, borderRadius: "inherit",
-                        background: "rgba(150,150,150,0.25)",
-                        transform: hoverPrimary ? "scale(3)" : "scale(0)",
-                        transformOrigin: "center center",
-                        opacity: hoverPrimary ? 1 : 0,
-                        transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
-                        pointerEvents: "none",
-                    }} />
-                    Enter Archive
-                </a>
-
-                <a
-                    href="mailto:hello@example.com"
-                    onMouseEnter={() => setHoverSecondary(true)}
-                    onMouseLeave={() => setHoverSecondary(false)}
-                    style={{
-                        position: "relative", overflow: "hidden",
-                        height: "36px", // matches the toggle button height
-                        padding: "0 18px", borderRadius: "999px",
-                        border: `1px solid ${hoverSecondary ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : btnSecBorder}`,
-                        color: btnSecText, fontWeight: 500, fontSize: "11px",
-                        fontFamily: sansFont, textDecoration: "none",
-                        letterSpacing: "0.02em", background: "transparent",
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        transform: hoverSecondary ? "translateY(-2px)" : "translateY(0)",
-                        transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
-                    }}
-                >
-                    <span style={{
-                        position: "absolute", inset: 0, borderRadius: "inherit",
-                        background: "rgba(150,150,150,0.25)",
-                        transform: hoverSecondary ? "scale(3)" : "scale(0)",
-                        transformOrigin: "center center",
-                        opacity: hoverSecondary ? 1 : 0,
-                        transition: "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease",
-                        pointerEvents: "none",
-                    }} />
-                    Let's Talk ↗
-                </a>
-            </div>
+            {/* Top Right Navigation (Archive & Contact) moved to Hero Area */}
 
             {/* Toggle button */}
             <button
@@ -417,17 +378,40 @@ export default function HeroPage() {
                 </span>
             </button>
 
+            {/* Empty Space Solution (Right-Side Metadata) */}
+            <div style={{
+                position: "absolute", right: "5vw", top: "50%", transform: "translateY(-50%)",
+                display: "flex", flexDirection: "column", gap: "10px",
+                opacity: 0.25,
+                fontFamily: '"Geist", "Inter", "JetBrains Mono", monospace',
+                fontSize: "10px",
+                color: textPrimary,
+                letterSpacing: "0.1em",
+                zIndex: 10,
+                pointerEvents: "none",
+                transition: tr,
+                textAlign: "left"
+            }}>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 1 }}>[ 01 ] // CURRENT_BUILD: QURE_V1.0</motion.div>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 1 }}>[ 02 ] // STACK: REACT.NODE.POSTGRES</motion.div>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7, duration: 1 }}>[ 03 ] // LOC: 28.45° N, 77.53° E</motion.div>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 1 }}>[ 04 ] // STATUS: OPEN_FOR_COLLAB</motion.div>
+            </div>
+
             {/* Hero Content */}
             <div style={{
                 position: "relative", zIndex: 1,
                 display: "flex", flexDirection: "column",
-                alignItems: "center", justifyContent: "flex-start",
-                height: "100vh", textAlign: "center",
-                padding: "0 24px",
-                paddingTop: "24vh",
+                alignItems: "flex-start", justifyContent: "center",
+                minHeight: "100vh", textAlign: "left",
+                padding: "0 8vw",
             }}>
 
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+                <motion.div
+                    initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                    style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}
+                >
                     {/* Header text */}
                     <p style={{
                         fontFamily: '"Geist", "Inter", "JetBrains Mono", sans-serif',
@@ -437,7 +421,6 @@ export default function HeroPage() {
                         color: isDark ? "#a1a1aa" : "#71717a",
                         textTransform: "uppercase",
                         marginBottom: "-14px",
-                        marginLeft: "4px"
                     }}>
                         Hey, I'm
                     </p>
@@ -459,7 +442,7 @@ export default function HeroPage() {
                         whiteSpace: "nowrap",
                         transition: tr,
                         display: "flex",
-                        justifyContent: "center",
+                        justifyContent: "flex-start",
                     }}>
                         {"Tanishka Agarwal".split("").map((char, index) => (
                             <motion.span
@@ -478,7 +461,71 @@ export default function HeroPage() {
                             </motion.span>
                         ))}
                     </h1>
-                </div>
+
+                    {/* Sub-headline Core Identity */}
+                    <p style={{
+                        fontFamily: sansFont,
+                        fontSize: "clamp(14px, 1.5vw, 18px)",
+                        color: isDark ? "#a1a1aa" : "#71717a",
+                        fontWeight: 500,
+                        letterSpacing: "0.02em",
+                        marginTop: "-16px",
+                        marginBottom: "32px",
+                        transition: tr,
+                    }}>
+                        Full-Stack Engineer specialized in high-concurrency systems and fluid interfaces.
+                    </p>
+
+                    {/* Buttons moved from Top Right */}
+                    <div style={{
+                        display: "flex", gap: "16px", alignItems: "center", justifyContent: "flex-start"
+                    }}>
+                        <a
+                            href="#projects"
+                            onMouseEnter={() => setHoverPrimary(true)}
+                            onMouseLeave={() => setHoverPrimary(false)}
+                            className={isDark ? "primary-btn-glow-dark" : "primary-btn-glow-light"}
+                            style={{
+                                position: "relative", overflow: "hidden",
+                                height: "44px", padding: "0 28px", borderRadius: "999px",
+                                background: btnPrimaryBg, color: btnPrimaryText,
+                                fontWeight: 600, fontSize: "13px", fontFamily: sansFont,
+                                textDecoration: "none", letterSpacing: "0.04em", textTransform: "uppercase",
+                                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                transform: hoverPrimary ? "translateY(-2px)" : "translateY(0)",
+                                transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                                boxShadow: hoverPrimary ? (isDark ? "0 8px 24px rgba(255,255,255,0.2)" : "0 8px 24px rgba(0,0,0,0.15)") : "none",
+                            }}
+                        >
+                            <span style={{ position: "relative", zIndex: 1 }}>Enter Archive</span>
+                        </a>
+
+                        <a
+                            href="mailto:hello@example.com"
+                            onMouseEnter={() => setHoverSecondary(true)}
+                            onMouseLeave={() => setHoverSecondary(false)}
+                            style={{
+                                position: "relative", overflow: "hidden",
+                                height: "44px", padding: "0 28px", borderRadius: "999px",
+                                border: `1px solid ${hoverSecondary ? (isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)") : btnSecBorder}`,
+                                color: btnSecText, fontWeight: 500, fontSize: "13px",
+                                fontFamily: sansFont, textDecoration: "none",
+                                letterSpacing: "0.02em", background: "transparent",
+                                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px",
+                                transform: hoverSecondary ? "translateY(-2px)" : "translateY(0)",
+                                transition: `transform 0.3s cubic-bezier(0.4,0,0.2,1), ${tr}`,
+                            }}
+                        >
+                            Let's Talk
+                            <span style={{
+                                transform: hoverSecondary ? "translateX(0)" : "translateX(-4px)",
+                                opacity: hoverSecondary ? 1 : 0,
+                                transition: "all 0.3s ease",
+                                display: "inline-block"
+                            }}>→</span>
+                        </a>
+                    </div>
+                </motion.div>
             </div>
 
             {/* Qure Product Spotlight Section */}
@@ -629,6 +676,18 @@ export default function HeroPage() {
                     opacity: 1 !important;
                     margin-left: 8px !important;
                 }
+
+                .primary-btn-glow-dark::before {
+                    content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+                    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.15), transparent);
+                    transform: skewX(-20deg); animation: shimmer 3s infinite; z-index: 0;
+                }
+                .primary-btn-glow-light::before {
+                    content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+                    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+                    transform: skewX(-20deg); animation: shimmer 3s infinite; z-index: 0;
+                }
+                @keyframes shimmer { 100% { left: 200%; } }
 
                 /* Name — slow dramatic fadeUp */
                 .anim-name {
